@@ -31,7 +31,12 @@ jobs:
         run: Copy-Item config.example.toml config.toml
 
       - name: Verify core platform & bridge tests
-        run: python -m unittest discover -s tests -v
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\qbb_tests.log"
+          $code = $LASTEXITCODE
+          Get-Content "$env:RUNNER_TEMP\qbb_tests.log" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          exit $code
 
       - name: Build WPF tray app
         run: dotnet build QBBMonitor.Win/QBBMonitor.Win.csproj -c Release
