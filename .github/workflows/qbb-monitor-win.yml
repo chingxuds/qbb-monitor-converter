@@ -35,7 +35,11 @@ jobs:
         run: |
           python -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP\qbb_tests.log"
           $code = $LASTEXITCODE
-          Get-Content "$env:RUNNER_TEMP\qbb_tests.log" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($code -ne 0) {
+            $tail = (Get-Content "$env:RUNNER_TEMP\qbb_tests.log" -Tail 35) -join " | "
+            $msg = $tail.Substring(0, [Math]::Min($tail.Length, 3500)) -replace '%', '%25' -replace "`r", '%0D' -replace "`n", '%0A'
+            Write-Output "::error::WIN_TESTS_FAILED $msg"
+          }
           exit $code
 
       - name: Build WPF tray app

@@ -35,7 +35,12 @@ jobs:
         run: |
           set -o pipefail
           python -m unittest discover -s tests -v 2>&1 | tee /tmp/qbb_tests.log
-          cat /tmp/qbb_tests.log >> "$GITHUB_STEP_SUMMARY"
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            msg=$(tail -n 35 /tmp/qbb_tests.log | tr '\n' '|' | cut -c1-3500)
+            echo "::error::MAC_TESTS_FAILED ${msg//'%'/'%25'}"
+          fi
+          exit "$code"
 
       - name: Show Swift toolchain
         run: swift --version
