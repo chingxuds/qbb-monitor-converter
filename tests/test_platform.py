@@ -142,14 +142,17 @@ class WinPurePythonTest(unittest.TestCase):
         if os.name != "nt":
             import fcntl as _fcntl
 
+            def _fd(fh):
+                return fh if isinstance(fh, int) else fh.fileno()
+
             def _lock(fh):
-                fd = fh.fileno()
+                fd = _fd(fh)
                 if os.fstat(fd).st_size == 0:
                     os.write(fd, b" ")
                 _fcntl.flock(fd, _fcntl.LOCK_EX | _fcntl.LOCK_NB)
 
             def _unlock(fh):
-                _fcntl.flock(fh.fileno(), _fcntl.LOCK_UN)
+                _fcntl.flock(_fd(fh), _fcntl.LOCK_UN)
 
             ctx = mock.patch.multiple(self.win, _lock_byte=_lock, _unlock_byte=_unlock)
 
