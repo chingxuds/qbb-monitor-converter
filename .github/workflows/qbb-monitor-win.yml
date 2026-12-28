@@ -8,6 +8,10 @@ on:
 env:
   PYTHONUTF8: "1"
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-windows:
     name: Windows x64
