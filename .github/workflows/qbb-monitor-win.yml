@@ -1,0 +1,60 @@
+name: Build QBBMonitor (Windows WPF)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Generate tray icon
+        run: python QBBMonitor.Win/Scripts/make_icon.py
+
+      - name: Prepare config for tests
+        shell: pwsh
+        run: Copy-Item config.example.toml config.toml
+
+      - name: Verify core platform & bridge tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build WPF tray app
+        run: dotnet build QBBMonitor.Win/QBBMonitor.Win.csproj -c Release
+
+      - name: Publish single-file tray app
+        run: >
+          dotnet publish QBBMonitor.Win/QBBMonitor.Win.csproj
+          -c Release -r win-x64 --self-contained false
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o dist/QBBMonitor.Win
+
+      - name: Stage Python core distribution
+        shell: pwsh
+        run: |
+          $target = "dist/QBBMonitor.Win/core"
+          New-Item -ItemType Directory -Force -Path $target, "$target/bin", "$target/work", "$target/logs" | Out-Null
+          Copy-Item qbb_pipeline.py, qbb_config.py, qbb_platform.py, qbb_platform_win.py, qbb_platform_mac.py, qbb_listener.py, qbb_watcher.py, qbb_app_bridge.py, config.windows.toml -Destination $target
+          Copy-Item config.windows.toml -Destination "$target/config.toml"
+          Copy-Item QBBMonitor.Win/Scripts/install_autostart.ps1 -Destination "dist/QBBMonitor.Win/"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QBBMonitor-win-x64
+          path: dist/QBBMonitor.Win
+          if-no-files-found: error

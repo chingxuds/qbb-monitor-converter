@@ -1,0 +1,46 @@
+# ============================================================
+# Windows 版配置模板 (复制为 config.toml 后填写凭据)
+# 路径支持 %USERPROFILE% 与 ~ 展开, 由 qbb_config.py 处理。
+# ============================================================
+
+[paths]
+dst_root = "%USERPROFILE%\\Documents\\QBB\\oraginzed"
+work_dir = "%USERPROFILE%\\Documents\\QBB\\work"
+tmp_dir = "%USERPROFILE%\\Documents\\QBB\\work\\tmp"
+logs_dir = "%USERPROFILE%\\Documents\\QBB\\logs"
+identities_file = "%USERPROFILE%\\Documents\\QBB\\card_identities.json"
+manifest_file = "%USERPROFILE%\\Documents\\QBB\\work\\oraginzed\\.qbb_manifest.json"
+
+[codec]
+# 与 Python 核心一起分发的 ffmpeg.exe (bin/ffmpeg.exe)
+ffmpeg = "%USERPROFILE%\\Documents\\QBB\\bin\\ffmpeg.exe"
+header_bytes = 24
+fps = 20
+genuine_types = [1, 19, 32, 33, 34, 39]
+audio_enabled = false
+
+[nas]
+hosts = ["cxs_DS920Plus", "cxs_DS920Plus.local", "10.10.10.70"]
+share = "MonitorVideo"
+target_subdir = "Oraginzed/QinBaoBaoCamera"
+user = "monitor"
+password = "<请填写 NAS 密码>"
+# Windows 用 net use 映射为网络盘符 (例如 Z:); 不要提前手动创建该目录
+mount = "Z:\\"
+
+[bark]
+keys = ["<请填写 Bark 设备密钥>"]
+base = "https://bark.cxsdiy.top"
+group = "亲宝宝视频处理"
+
+[camera]
+labels = {}
+
+[card]
+markers = ["DCIM/CHAN0"]
+lock_file = "%USERPROFILE%\\Documents\\QBB\\work\\.qbb_watcher.lock"
+eject_after_copy = true
+copy_timeout = 7200
+
+[upload]
+compare = "mtime+size"

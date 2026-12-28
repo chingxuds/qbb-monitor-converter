@@ -1,0 +1,84 @@
+# ============================================================
+# 亲宝宝摄像头视频处理 - 配置模板 (config.example.toml)
+# ------------------------------------------------------------
+# 使用方法: 复制本文件为 config.toml, 按本机环境填写路径与凭据。
+#   macOS:   cp config.example.toml config.toml
+#   Windows: 使用 config.windows.toml (支持 %USERPROFILE% 展开)
+# ⚠️ config.toml 含 NAS 密码与 Bark 密钥, 已被 .gitignore 排除, 请勿提交。
+# ============================================================
+
+# ------------------- 一、目录路径 -------------------
+[paths]
+# 转换后 mp4 的输出根目录 (按 年/月/日/小时 组织)
+dst_root = "~/qbb-video-convert/work/oraginzed"
+# 工作目录 (含 NAS 挂载点 mnt/、状态记录等)
+work_dir = "~/qbb-video-convert/work"
+# 插卡后卡内容的本地临时工作副本目录
+tmp_dir = "~/qbb-video-convert/work/tmp"
+# 运行日志目录 (按 年/月 归档: logs/<YYYY>/<YYYY-MM>.log)
+logs_dir = "~/qbb-video-convert/logs"
+# 摄像头 uuid -> 易读名称 映射文件 (运行时动态扩充)
+identities_file = "~/qbb-video-convert/card_identities.json"
+# 源指纹清单文件 (用于判断循环录像是否覆盖重写)
+manifest_file = "~/qbb-video-convert/work/oraginzed/.qbb_manifest.json"
+
+# ------------------- 二、转码与码流参数 -------------------
+[codec]
+# ffmpeg 可执行文件绝对路径 (支持 H.265/HEVC 编码, 如 ffmpeg-static)
+ffmpeg = "~/bin/ffmpeg"
+# 亲宝宝 .media 自定义文件头长度 (字节), 拼接裸流前剥离
+header_bytes = 24
+# 摄像头实际帧率 (实测 20fps)
+fps = 20
+# 真实 HEVC NAL 类型白名单 (其余伪起始码补 EPB 修正)
+genuine_types = [1, 19, 32, 33, 34, 39]
+# 已证实 .media 无音频轨, 永久关闭
+audio_enabled = false
+audio_block_kb = 1
+audio_msb_th = 6.0
+audio_lsb_th = 4.0
+audio_sample_rate = 16000
+audio_channels = 1
+audio_sample_bytes = 2
+
+# ------------------- 三、NAS (SMB) 配置 -------------------
+[nas]
+# 群晖主机地址候选列表 (依次尝试)
+hosts = ["your-nas-host", "your-nas-host.local", "192.168.1.10"]
+# SMB 共享名
+share = "MonitorVideo"
+# 上传目标子目录 (相对共享根)
+target_subdir = "Oraginzed/QinBaoBaoCamera"
+user = "monitor"
+password = "<请填写 NAS 密码>"
+# 本地挂载点 (macOS /Volumes 不可写, 使用工作目录内 mnt 子目录)
+mount = "~/qbb-video-convert/work/mnt/MonitorVideo"
+
+# ------------------- 四、Bark 推送通知 -------------------
+[bark]
+# Bark 设备密钥列表 (依次尝试, 任一成功即停止)
+keys = ["<请填写 Bark 设备密钥>"]
+base = "https://api.day.app"
+group = "亲宝宝视频处理"
+
+# ------------------- 五、摄像头身份识别 -------------------
+[camera]
+labels = {}
+
+# ------------------- 六、TF 卡监听 -------------------
+[card]
+markers = ["DCIM/CHAN0"]
+lock_file = "~/qbb-video-convert/.qbb_watcher.lock"
+eject_after_copy = true
+copy_timeout = 7200
+
+# ------------------- 七、上传比对方式 -------------------
+[upload]
+# "mtime+size" | "size" | "checksum"
+compare = "mtime+size"
+
+# ------------------- 八、服务配置 -------------------
+[service]
+launchd_label = "com.qbb.watcher"
+plist_path = "~/Library/LaunchAgents/com.qbb.watcher.plist"
+run_mode = "run"

@@ -1,0 +1,7 @@
+# SwiftPM 构建产物与打包输出
+.build/
+dist/
+*.test_config.json
+
+# 注意: 项目根目录的 config.toml 含 NAS 密码与 Bark 密钥, 请勿提交到公开仓库。
+# App 配置保存在 ~/Library/Application Support/QBBMonitor/config.json (不在本仓库内)。

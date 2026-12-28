@@ -1,0 +1,63 @@
+name: Build QBBMonitor (macOS Swift)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: macOS ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+            label: amd64
+          - runner: macos-15
+            arch: arm64
+            label: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python (core tests)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Prepare config for tests
+        run: cp config.example.toml config.toml
+
+      - name: Verify core platform & bridge tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Show Swift toolchain
+        run: swift --version
+
+      - name: Build & package QBBMonitor.app (${{ matrix.arch }})
+        run: bash QBBMonitor/Scripts/package_app.sh --arch ${{ matrix.arch }}
+
+      - name: Verify app bundle
+        run: |
+          /usr/libexec/PlistBuddy -c "Print :LSUIElement" QBBMonitor/dist/QBBMonitor.app/Contents/Info.plist
+          file QBBMonitor/dist/QBBMonitor.app/Contents/MacOS/QBBMonitor
+          lipo -info QBBMonitor/dist/QBBMonitor.app/Contents/MacOS/QBBMonitor
+          codesign -dv --verbose=2 QBBMonitor/dist/QBBMonitor.app 2>&1 | head -n 12
+
+      - name: Stage Python core & config template
+        run: |
+          mkdir -p QBBMonitor/dist/core
+          cp qbb_*.py config.example.toml QBBMonitor/dist/core/
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QBBMonitor-macos-${{ matrix.label }}
+          path: |
+            QBBMonitor/dist/QBBMonitor.app
+            QBBMonitor/dist/QBBMonitor.zip
+            QBBMonitor/dist/core
+          if-no-files-found: error
