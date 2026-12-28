@@ -156,10 +156,12 @@ class WinPurePythonTest(unittest.TestCase):
         with ctx:
             with self.win.flow_lock(lock_path) as got:
                 self.assertTrue(got)
-                with open(lock_path, encoding="ascii") as f:
-                    self.assertEqual(int(f.read()), os.getpid())
                 with self.win.flow_lock(lock_path) as got2:
                     self.assertFalse(got2)
+            # Windows 的 msvcrt.locking 在持锁期间禁止其他句柄读该文件,
+            # 因此释放锁之后再验证 PID 内容 (跨平台语义一致)。
+            with open(lock_path, encoding="ascii") as f:
+                self.assertEqual(int(f.read()), os.getpid())
             # 释放后可再次获取
             with self.win.flow_lock(lock_path) as got3:
                 self.assertTrue(got3)
