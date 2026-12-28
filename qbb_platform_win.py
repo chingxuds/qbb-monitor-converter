@@ -367,27 +367,35 @@ def _unlock_byte(fh):
 
 @contextmanager
 def flow_lock(lock_file):
-    """跨入口单实例流程锁 (msvcrt.locking)。yield True 表示抢到锁。"""
-    fh = None
+    """跨入口单实例流程锁 (msvcrt.locking)。yield True 表示抢到锁。
+
+    使用 os.open 裸文件描述符而非 Python 文件对象: 抢锁失败时若用带缓冲的
+    open('a+b'), 关闭时的 flush 会写被他人锁定的字节而抛 PermissionError。
+    """
+    fd = None
     got = False
     try:
         os.makedirs(os.path.dirname(os.path.abspath(lock_file)), exist_ok=True)
-        fh = open(lock_file, "a+b")
-        _lock_byte(fh)
-        fh.seek(0)
-        fh.truncate(0)
-        fh.write(str(os.getpid()).encode("ascii"))
-        fh.flush()
+        fd = os.open(lock_file, os.O_CREAT | os.O_RDWR, 0o644)
+        _lock_byte(fd)
+        data = str(os.getpid()).encode("ascii")
+        os.lseek(fd, 0, os.SEEK_SET)
+        os.write(fd, data)
+        # 不 truncate 到 0: 保留第 0 字节作为锁字节; 仅按 PID 长度截断即可
+        os.ftruncate(fd, len(data))
         got = True
     except OSError:
         got = False
     try:
         yield got
     finally:
-        if fh is not None:
+        if fd is not None:
             if got:
-                _unlock_byte(fh)
-            fh.close()
+                _unlock_byte(fd)
+            try:
+                os.close(fd)
+            except OSError:
+                pass
 
 
 def acquire_listener_lock(lock_file):
