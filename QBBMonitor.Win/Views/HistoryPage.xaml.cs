@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
+using UserControl = System.Windows.Controls.UserControl;
+
 namespace QBBMonitor.Win.Views;
 
 public partial class HistoryPage : UserControl

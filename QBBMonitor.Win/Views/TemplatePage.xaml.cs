@@ -2,6 +2,8 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 
+using UserControl = System.Windows.Controls.UserControl;
+
 namespace QBBMonitor.Win.Views;
 
 public partial class TemplatePage : UserControl
