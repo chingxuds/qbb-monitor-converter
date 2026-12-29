@@ -7,24 +7,23 @@ on:
 
 concurrency:
   group: macos-${{ github.ref }}
-  # 排队中的 arm64 任务不被后续 push 取消，避免始终轮不到托管 runner
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-macos:
     name: macOS ${{ matrix.label }}
-    timeout-minutes: 45
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15-intel
-            arch: x86_64
+          - arch: x86_64
             label: amd64
-          - runner: macos-26
-            arch: arm64
+          - arch: arm64
             label: arm64
-    runs-on: ${{ matrix.runner }}
+    # GitHub 托管 macOS arm64 runner 当前持续报内部调度错误，
+    # 统一在 macos-15-intel 上原生编译 amd64、交叉编译 arm64，产物同为原生 Mach-O。
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,9 +55,11 @@ jobs:
 
       - name: Verify app bundle
         run: |
+          BIN=QBBMonitor/dist/QBBMonitor.app/Contents/MacOS/QBBMonitor
           /usr/libexec/PlistBuddy -c "Print :LSUIElement" QBBMonitor/dist/QBBMonitor.app/Contents/Info.plist
-          file QBBMonitor/dist/QBBMonitor.app/Contents/MacOS/QBBMonitor
-          lipo -info QBBMonitor/dist/QBBMonitor.app/Contents/MacOS/QBBMonitor
+          file "$BIN"
+          lipo -info "$BIN"
+          lipo -archs "$BIN" | grep -qx "${{ matrix.arch }}"
           codesign -dv --verbose=2 QBBMonitor/dist/QBBMonitor.app 2>&1 | head -n 12
 
       - name: Stage Python core & config template
